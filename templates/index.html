@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradersMind PositionSizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#1a1a1a',
+                        'dark-card': '#2d2d2d',
+                        'dark-border': '#404040',
+                        'dark-text': '#e5e5e5',
+                        'dark-muted': '#a0a0a0',
+                        'risk-high': '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-bg text-dark-text min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-center mb-8">TradersMind PositionSizer</h1>
+        
+        <!-- Input Section -->
+        <div class="bg-dark-card p-6 rounded-lg border border-dark-border mb-8">
+            <h2 class="text-xl font-semibold mb-4">Position Input</h2>
+            
+            <!-- Portfolio Size and Number of Positions -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Portfolio Size ($)
+                    </label>
+                    <input
+                        type="number"
+                        id="accountSize"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="0"
+                        step="1000"
+                        value="10000"
+                    />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Number of Positions Allowed
+                    </label>
+                    <input
+                        type="number"
+                        id="numberOfPositions"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="1"
+                        max="20"
+                        step="1"
+                        value="6"
+                    />
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Expected Stock Price ($)
+                    </label>
+                    <input
+                        type="number"
+                        id="stockPrice"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        EMA20 Price (Stop Loss) ($)
+                    </label>
+                    <input
+                        type="number"
+                        id="ema20Price"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Breakout Line Price ($)
+                    </label>
+                    <input
+                        type="number"
+                        id="breakoutPrice"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                    />
+                </div>
+            </div>
+
+            <!-- Stop Loss Selection -->
+            <div class="mt-4 mb-4">
+                <label class="block text-sm font-medium text-dark-text mb-3">
+                    Stop Loss Method
+                </label>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <input type="radio" id="stopLoss_ema20" name="stopLossType" value="ema20" class="mr-2" checked>
+                        <label for="stopLoss_ema20" class="text-dark-text">EMA20 Price</label>
+                    </div>
+                    <div>
+                        <input type="radio" id="stopLoss_custom" name="stopLossType" value="custom" class="mr-2">
+                        <label for="stopLoss_custom" class="text-dark-text">Custom Stop Loss</label>
+                    </div>
+                    <div>
+                        <input type="radio" id="stopLoss_resistance" name="stopLossType" value="resistance" class="mr-2">
+                        <label for="stopLoss_resistance" class="text-dark-text">Resistance -1%</label>
+                    </div>
+                </div>
+                
+                <!-- Custom Stop Loss Input -->
+                <div id="customStopLossDiv" class="hidden">
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Custom Stop Loss Price ($)
+                    </label>
+                    <input
+                        type="number"
+                        id="customStopLoss"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                    />
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        ATR% (Volatility)
+                    </label>
+                    <input
+                        type="number"
+                        id="atrPercentage"
+                        class="w-full px-3 py-2 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500 border-gray-300 bg-white"
+                        min="0"
+                        step="0.1"
+                        value="2.5"
+                    />
+                    <div id="volatilityInfo" class="mt-2 text-sm font-medium text-gray-600">
+                        Normal Volatility
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calculations Section -->
+        <div class="bg-dark-card p-6 rounded-lg border border-dark-border">
+            <h2 class="text-xl font-semibold mb-4">Position Calculations</h2>
+            
+            <div class="space-y-8">
+                <!-- Standard Position Calculations -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Complete Position Size</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Shares to Buy</div>
+                            <div id="sharesToBuy" class="text-2xl font-bold text-dark-text">0</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Total Position Value</div>
+                            <div id="positionValue" class="text-2xl font-bold text-dark-text">$0.00</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Risk Per Share</div>
+                            <div id="riskPerShare" class="text-2xl font-bold text-dark-text">$0.00</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Dollar Risk Amount</div>
+                            <div id="dollarRisk" class="text-2xl font-bold text-dark-text">$0.00</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Risk % of Account</div>
+                            <div id="riskPercentage" class="text-2xl font-bold text-dark-text">0.00%</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Max Position Value</div>
+                            <div id="maxPositionValue" class="text-2xl font-bold text-dark-text">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ATR-Adjusted Position Calculations -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">
+                        Complete ATR-Adjusted Position 
+                        <span id="atrInfo" class="text-sm font-normal text-dark-muted ml-2">
+                            (Normal - 1.0x multiplier)
+                        </span>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="bg-dark-bg p-4 rounded-lg border-2 border-blue-500">
+                            <div class="text-sm text-dark-muted">ATR-Adjusted Shares</div>
+                            <div id="atrShares" class="text-2xl font-bold text-blue-400">0</div>
+                            <div id="sharesDiff" class="text-xs text-dark-muted">0 shares difference</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg border-2 border-blue-500">
+                            <div class="text-sm text-dark-muted">ATR Position Value</div>
+                            <div id="atrPositionValue" class="text-2xl font-bold text-blue-400">$0.00</div>
+                            <div id="positionDiff" class="text-xs text-dark-muted">$0.00 difference</div>
+                        </div>
+
+                        <div class="bg-dark-bg p-4 rounded-lg">
+                            <div class="text-sm text-dark-muted">Volatility Level</div>
+                            <div id="volatilityLevel" class="text-2xl font-bold text-dark-text">Normal</div>
+                            <div id="multiplierInfo" class="text-xs text-dark-muted">Multiplier: 1.0x</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Volatility Warnings -->
+            <div id="volatilityWarning" class="mt-4 p-4 bg-red-600 bg-opacity-20 border border-red-500 rounded-lg hidden">
+                <h3 class="text-lg font-semibold text-red-400 mb-2">🚨 HIGH VOLATILITY WARNING</h3>
+                <p class="text-red-300 text-sm">
+                    Position reduced for safety due to extreme volatility (ATR% > 6%). 
+                    Consider smaller position sizes or wait for lower volatility.
+                </p>
+            </div>
+
+            <!-- Risk Warnings -->
+            <div id="riskWarnings" class="mt-4 p-4 bg-risk-high bg-opacity-20 border border-risk-high rounded-lg hidden">
+                <h3 class="text-lg font-semibold text-risk-high mb-2">⚠️ Risk Warnings</h3>
+                <ul id="riskWarningsList" class="text-sm text-risk-high space-y-1">
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let config = {
+            accountSize: 10000,
+            marketCondition: 'Bullish',
+            positionRisk: 1,
+            stockPrice: 0,
+            ema20Price: 0,
+            breakoutPrice: 0,
+            atrPercentage: 2.5,
+            numberOfPositions: 6,
+            stopLossType: 'ema20',
+            customStopLoss: 0
+        };
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', { 
+                style: 'currency', 
+                currency: 'USD',
+                minimumFractionDigits: 2 
+            }).format(value);
+        }
+
+        function formatPercentage(value) {
+            return value.toFixed(2) + '%';
+        }
+
+        function getVolatilityStyles(atrPercentage) {
+            if (atrPercentage <= 2) return 'border-green-500 bg-green-50';
+            if (atrPercentage <= 4) return 'border-gray-300 bg-white';
+            if (atrPercentage <= 6) return 'border-orange-500 bg-orange-50';
+            return 'border-red-500 bg-red-50';
+        }
+
+        function getVolatilityText(atrPercentage) {
+            if (atrPercentage <= 2) return { level: 'Low Volatility', color: 'text-green-600' };
+            if (atrPercentage <= 4) return { level: 'Normal Volatility', color: 'text-gray-600' };
+            if (atrPercentage <= 6) return { level: 'High Volatility', color: 'text-orange-600' };
+            return { level: 'Extreme Volatility', color: 'text-red-600' };
+        }
+
+        function updateVolatilityDisplay() {
+            const atrInput = document.getElementById('atrPercentage');
+            const volatilityInfo = document.getElementById('volatilityInfo');
+            
+            const atr = parseFloat(atrInput.value);
+            const styles = getVolatilityStyles(atr);
+            const info = getVolatilityText(atr);
+            
+            atrInput.className = `w-full px-3 py-2 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500 ${styles}`;
+            volatilityInfo.innerHTML = info.level + (atr > 6 ? '<span class="ml-2 text-red-600 font-semibold"> - Position reduced for safety</span>' : '');
+            volatilityInfo.className = `mt-2 text-sm font-medium ${info.color}`;
+        }
+
+        async function calculatePosition() {
+            try {
+                console.log('Calculating with config:', config); // Debug logging
+                const response = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                const result = await response.json();
+                console.log('Calculation result:', result); // Debug logging
+                updateDisplay(result);
+            } catch (error) {
+                console.error('Calculation error:', error);
+            }
+        }
+
+        function updateDisplay(result) {
+            // Standard position
+            document.getElementById('sharesToBuy').textContent = result.sharesToBuy.toLocaleString();
+            document.getElementById('positionValue').textContent = formatCurrency(result.totalPositionValue);
+            document.getElementById('riskPerShare').textContent = formatCurrency(result.riskPerShare);
+            document.getElementById('dollarRisk').textContent = formatCurrency(result.dollarRiskAmount);
+            document.getElementById('riskPercentage').textContent = formatPercentage(result.riskPercentage);
+            document.getElementById('maxPositionValue').textContent = formatCurrency(result.maxPositionValue);
+
+            // ATR-adjusted position
+            const difference = result.atrAdjustedShares - result.sharesToBuy;
+            const positionDifference = result.atrAdjustedPositionValue - result.totalPositionValue;
+            
+            // Show meaningful ATR impact
+            let sharesDiffText, positionDiffText;
+            if (result.atrWasLimited) {
+                // Standard position was limited by portfolio, so show ATR impact on limited position
+                sharesDiffText = `${(difference > 0 ? '+' : '')}${difference} shares (volatility adjustment applied to portfolio-limited position)`;
+                positionDiffText = `${(positionDifference > 0 ? '+' : '')}${formatCurrency(positionDifference)} (volatility adjustment)`;
+            } else {
+                // Standard position wasn't limited, show normal ATR impact
+                sharesDiffText = `${(difference > 0 ? '+' : '')}${difference} shares (volatility adjustment)`;
+                positionDiffText = `${(positionDifference > 0 ? '+' : '')}${formatCurrency(positionDifference)} (volatility adjustment)`;
+            }
+
+            document.getElementById('atrShares').textContent = result.atrAdjustedShares.toLocaleString();
+            document.getElementById('atrPositionValue').textContent = formatCurrency(result.atrAdjustedPositionValue);
+            document.getElementById('sharesDiff').textContent = sharesDiffText;
+            document.getElementById('positionDiff').textContent = positionDiffText;
+            document.getElementById('volatilityLevel').textContent = result.volatilityLevel;
+            document.getElementById('multiplierInfo').textContent = `Multiplier: ${result.atrMultiplier}x`;
+            document.getElementById('atrInfo').textContent = `(${result.volatilityLevel} - ${result.atrMultiplier}x multiplier)`;
+
+            // Risk percentage color
+            const riskElement = document.getElementById('riskPercentage');
+            riskElement.className = `text-2xl font-bold ${result.exceedsRiskLimit ? 'text-risk-high' : 'text-dark-text'}`;
+
+            // Warnings
+            const volatilityWarning = document.getElementById('volatilityWarning');
+            volatilityWarning.classList.toggle('hidden', result.volatilityLevel !== 'Extreme');
+
+            const riskWarnings = document.getElementById('riskWarnings');
+            const riskWarningsList = document.getElementById('riskWarningsList');
+            
+            if (result.exceedsRiskLimit || result.exceedsMaxPosition) {
+                riskWarningsList.innerHTML = '';
+                if (result.exceedsRiskLimit) {
+                    const li = document.createElement('li');
+                    li.textContent = `• Risk exceeds 6-8% threshold (${formatPercentage(result.riskPercentage)})`;
+                    riskWarningsList.appendChild(li);
+                }
+                if (result.exceedsMaxPosition) {
+                    const li = document.createElement('li');
+                    li.textContent = `• Position value exceeds maximum allowed (${formatCurrency(result.maxPositionValue)})`;
+                    riskWarningsList.appendChild(li);
+                }
+                riskWarnings.classList.remove('hidden');
+            } else {
+                riskWarnings.classList.add('hidden');
+            }
+        }
+
+        function toggleCustomStopLoss() {
+            const customDiv = document.getElementById('customStopLossDiv');
+            const selectedType = document.querySelector('input[name="stopLossType"]:checked').value;
+            
+            if (selectedType === 'custom') {
+                customDiv.classList.remove('hidden');
+            } else {
+                customDiv.classList.add('hidden');
+            }
+        }
+
+        function validateStopLoss() {
+            const stopLossType = config.stopLossType;
+            
+            if (stopLossType === 'custom' && !config.customStopLoss) {
+                alert('Custom stop loss price is required when Custom is selected');
+                return false;
+            }
+            
+            if (stopLossType === 'resistance' && !config.breakoutPrice) {
+                alert('Breakout price is required when Resistance-1% is selected');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function setupEventListeners() {
+            // Number inputs
+            ['accountSize', 'numberOfPositions', 'stockPrice', 'ema20Price', 'breakoutPrice', 'atrPercentage', 'customStopLoss'].forEach(id => {
+                document.getElementById(id).addEventListener('input', (e) => {
+                    config[id] = parseFloat(e.target.value) || 0;
+                    if (id === 'atrPercentage') {
+                        updateVolatilityDisplay();
+                    }
+                    
+                    if (validateStopLoss()) {
+                        calculatePosition();
+                        saveConfig();
+                    }
+                });
+            });
+
+            // Radio buttons for stop loss type
+            document.querySelectorAll('input[name="stopLossType"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    console.log('Stop loss type changed to:', e.target.value); // Debug
+                    config.stopLossType = e.target.value;
+                    toggleCustomStopLoss();
+                    
+                    if (validateStopLoss()) {
+                        calculatePosition();
+                        saveConfig();
+                    }
+                });
+            });
+        }
+
+        async function saveConfig() {
+            try {
+                await fetch('/api/config', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+            } catch (error) {
+                console.error('Failed to save config:', error);
+            }
+        }
+
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                config = data;
+                
+                document.getElementById('accountSize').value = config.accountSize;
+                document.getElementById('numberOfPositions').value = config.numberOfPositions;
+                document.getElementById('stockPrice').value = config.stockPrice;
+                document.getElementById('ema20Price').value = config.ema20Price;
+                document.getElementById('breakoutPrice').value = config.breakoutPrice;
+                document.getElementById('atrPercentage').value = config.atrPercentage;
+                document.getElementById('customStopLoss').value = config.customStopLoss;
+                
+                // Set radio button
+                document.querySelector(`input[name="stopLossType"][value="${config.stopLossType}"]`).checked = true;
+                toggleCustomStopLoss();
+                
+                updateVolatilityDisplay();
+                calculatePosition();
+            } catch (error) {
+                console.error('Failed to load config:', error);
+            }
+        }
+
+        // Initialize
+        setupEventListeners();
+        loadConfig();
+    </script>
+</body>
+</html>
