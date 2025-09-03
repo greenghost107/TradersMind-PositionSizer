@@ -85,6 +85,11 @@ def calculate_position(config: AppConfig) -> CalculationResult:
     # But check just in case of edge cases
     exceeds_max_position = final_atr_position_value > max_position_value
     
+    # Risk:Reward calculations
+    risk_percentage_buy_to_stop = (risk_per_share / config.stockPrice) * 100 if config.stockPrice > 0 else 0
+    target_price = config.stockPrice + (risk_per_share * config.riskRewardRatio)
+    expected_gain_percentage = ((target_price - config.stockPrice) / config.stockPrice) * 100 if config.stockPrice > 0 else 0
+    
     return CalculationResult(
         sharesToBuy=final_standard_shares,
         totalPositionValue=final_standard_position_value,
@@ -99,5 +104,9 @@ def calculate_position(config: AppConfig) -> CalculationResult:
         atrMultiplier=atr_multiplier,
         volatilityLevel=volatility_level,
         atrIntendedShares=atr_intended_shares,
-        atrWasLimited=atr_was_limited
+        atrWasLimited=atr_was_limited,
+        riskPercentage_buyToStop=risk_percentage_buy_to_stop,
+        targetPrice=target_price,
+        expectedGainPercentage=expected_gain_percentage,
+        currentRiskRewardRatio=config.riskRewardRatio
     )

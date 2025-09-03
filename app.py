@@ -29,7 +29,8 @@ def load_config():
         atrPercentage=2.5,
         numberOfPositions=6,
         stopLossType='ema20',
-        customStopLoss=0
+        customStopLoss=0,
+        riskRewardRatio=2.0
     )
 
 def save_config(config: AppConfig):

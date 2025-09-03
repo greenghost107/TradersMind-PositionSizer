@@ -141,7 +141,7 @@
                 </div>
             </div>
 
-            <div class="mt-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                 <div>
                     <label class="block text-sm font-medium text-dark-text mb-2">
                         ATR% (Volatility)
@@ -157,6 +157,22 @@
                     <div id="volatilityInfo" class="mt-2 text-sm font-medium text-gray-600">
                         Normal Volatility
                     </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-dark-text mb-2">
+                        Risk:Reward Ratio
+                    </label>
+                    <select
+                        id="riskRewardRatio"
+                        class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="1">1:1</option>
+                        <option value="2" selected>1:2</option>
+                        <option value="3">1:3</option>
+                        <option value="4">1:4</option>
+                        <option value="5">1:5</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -232,6 +248,36 @@
                 </div>
             </div>
 
+            <!-- Risk:Reward Analysis -->
+            <div class="mt-8">
+                <h3 class="text-lg font-semibold mb-4 text-dark-text">Risk:Reward Analysis</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-dark-bg p-4 rounded-lg">
+                        <div class="text-sm text-dark-muted">Risk %</div>
+                        <div id="riskPercent" class="text-lg font-bold text-dark-text">0.00%</div>
+                        <div class="text-xs text-dark-muted">Buy to Stop</div>
+                    </div>
+
+                    <div class="bg-dark-bg p-4 rounded-lg">
+                        <div class="text-sm text-dark-muted">Target Price</div>
+                        <div id="targetPrice" class="text-lg font-bold text-green-400">$0.00</div>
+                        <div id="rrRatioLabel" class="text-xs text-dark-muted">For 1:2 ratio</div>
+                    </div>
+
+                    <div class="bg-dark-bg p-4 rounded-lg">
+                        <div class="text-sm text-dark-muted">Expected Gain</div>
+                        <div id="expectedGain" class="text-lg font-bold text-green-400">0.00%</div>
+                        <div class="text-xs text-dark-muted">Target vs Buy</div>
+                    </div>
+
+                    <div class="bg-dark-bg p-4 rounded-lg">
+                        <div class="text-sm text-dark-muted">R:R Ratio</div>
+                        <div id="currentRRRatio" class="text-lg font-bold text-dark-text">1:2</div>
+                        <div class="text-xs text-dark-muted">Risk : Reward</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Volatility Warnings -->
             <div id="volatilityWarning" class="mt-4 p-4 bg-red-600 bg-opacity-20 border border-red-500 rounded-lg hidden">
                 <h3 class="text-lg font-semibold text-red-400 mb-2">🚨 HIGH VOLATILITY WARNING</h3>
@@ -261,7 +307,8 @@
             atrPercentage: 2.5,
             numberOfPositions: 6,
             stopLossType: 'ema20',
-            customStopLoss: 0
+            customStopLoss: 0,
+            riskRewardRatio: 2.0
         };
 
         function formatCurrency(value) {
@@ -353,6 +400,13 @@
             document.getElementById('multiplierInfo').textContent = `Multiplier: ${result.atrMultiplier}x`;
             document.getElementById('atrInfo').textContent = `(${result.volatilityLevel} - ${result.atrMultiplier}x multiplier)`;
 
+            // Risk:Reward Analysis
+            document.getElementById('riskPercent').textContent = formatPercentage(result.riskPercentage_buyToStop);
+            document.getElementById('targetPrice').textContent = formatCurrency(result.targetPrice);
+            document.getElementById('expectedGain').textContent = formatPercentage(result.expectedGainPercentage);
+            document.getElementById('currentRRRatio').textContent = `1:${result.currentRiskRewardRatio}`;
+            document.getElementById('rrRatioLabel').textContent = `For 1:${result.currentRiskRewardRatio} ratio`;
+
             // Risk percentage color
             const riskElement = document.getElementById('riskPercentage');
             riskElement.className = `text-2xl font-bold ${result.exceedsRiskLimit ? 'text-risk-high' : 'text-dark-text'}`;
@@ -425,6 +479,14 @@
                 });
             });
 
+            // Risk:Reward dropdown
+            document.getElementById('riskRewardRatio').addEventListener('change', (e) => {
+                console.log('R:R ratio changed to:', e.target.value); // Debug
+                config.riskRewardRatio = parseFloat(e.target.value);
+                calculatePosition();
+                saveConfig();
+            });
+
             // Radio buttons for stop loss type
             document.querySelectorAll('input[name="stopLossType"]').forEach(radio => {
                 radio.addEventListener('change', (e) => {
@@ -465,6 +527,7 @@
                 document.getElementById('breakoutPrice').value = config.breakoutPrice;
                 document.getElementById('atrPercentage').value = config.atrPercentage;
                 document.getElementById('customStopLoss').value = config.customStopLoss;
+                document.getElementById('riskRewardRatio').value = config.riskRewardRatio;
                 
                 // Set radio button
                 document.querySelector(`input[name="stopLossType"][value="${config.stopLossType}"]`).checked = true;
